@@ -1,0 +1,321 @@
+{
+  "name": "AI Job Application Assistant",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "cbb57f1f-ad0f-4aba-adb7-51868401d8cb",
+      "name": "When clicking 'Test workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "applicant_name",
+              "value": "Aditya Rokade",
+              "type": "string"
+            },
+            {
+              "id": "f2",
+              "name": "applicant_skills",
+              "value": "AI tools, n8n automation, no-code website building, communication",
+              "type": "string"
+            },
+            {
+              "id": "f3",
+              "name": "experience",
+              "value": "Beginner; built several practice projects using n8n and no-code tools.",
+              "type": "string"
+            },
+            {
+              "id": "f4",
+              "name": "job_title",
+              "value": "AI Automation Intern",
+              "type": "string"
+            },
+            {
+              "id": "f5",
+              "name": "company_name",
+              "value": "Example Company",
+              "type": "string"
+            },
+            {
+              "id": "f6",
+              "name": "job_description",
+              "value": "Paste the complete job description here.",
+              "type": "string"
+            },
+            {
+              "id": "f7",
+              "name": "resume_text",
+              "value": "Paste your resume text here.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2bb12c8c-04b9-4108-ab94-6b3a4437b5a5",
+      "name": "Applicant & Job Details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst prompt = `You are a careful job application assistant. Use only the facts provided; do not invent qualifications, employers, dates, achievements, or skills. If information is missing, use a clear placeholder or mention that the applicant should add it.\\n\\nAPPLICANT: ${d.applicant_name}\\nSKILLS: ${d.applicant_skills}\\nEXPERIENCE: ${d.experience}\\nRESUME: ${d.resume_text}\\n\\nJOB TITLE: ${d.job_title}\\nCOMPANY: ${d.company_name}\\nJOB DESCRIPTION: ${d.job_description}\\n\\nCreate: (1) a short job-fit summary, (2) 5 relevant keywords from the job description, (3) honest resume improvement suggestions, (4) a tailored cover letter, and (5) a professional application email with subject. Keep the tone professional and beginner-friendly. Clearly flag anything the applicant must verify.`;\nreturn [{json: {...d, prompt}}];"
+      },
+      "id": "9f826a83-ba57-4f8a-b2b8-fa441e002cbc",
+      "name": "Build AI Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        464,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": ""
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { contents: [{ parts: [{ text: $json.prompt }] }] } }}",
+        "options": {}
+      },
+      "id": "a1556e4a-ffcc-4904-9349-2ff4cad0c69e",
+      "name": "Generate Application with Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        704,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst text = r.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('\\n') || 'No response text returned. Check your Gemini API key and request.';\nreturn [{json: {application_draft: text, reminder: 'Review every detail before sending. Do not submit claims you cannot verify.'}}];"
+      },
+      "id": "ab7bfa7c-019e-4e2f-bf24-c2b683d6aaac",
+      "name": "Format Application Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6c800b6f-a0cd-4cad-a8f7-548bd29d4f1d",
+              "leftValue": "={{ $json.application_draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1168,
+        0
+      ],
+      "id": "f8dd9f8a-2fde-4ffd-811a-580b1fa6eff5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "adityarokade2004@gmail.com",
+        "subject": "Application for AI Automation Intern",
+        "emailType": "text",
+        "message": "={{ $json.application_draft }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1392,
+        -96
+      ],
+      "id": "08b2da5f-b3ac-4c48-9b35-6462bcb180ce",
+      "name": "Send a message",
+      "webhookId": "4ca88857-d089-4b0e-9d0b-31703802cc29",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WEO7xnBf5SZ6NsP2",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o",
+          "mode": "list",
+          "cachedResultName": "aditya rokade ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 348621672,
+          "mode": "list",
+          "cachedResultName": "Sheet3",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1aChMU5qOSTDFMRumt0OxsZElCNyiFVggK-RzRuAyl-o/edit#gid=348621672"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1616,
+        -96
+      ],
+      "id": "fd5c7d4b-f292-4eb9-9c2b-a765215d8435",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "h3VMSJPDkBltzff2",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [
+        [
+          {
+            "node": "Applicant & Job Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Applicant & Job Details": {
+      "main": [
+        [
+          {
+            "node": "Build AI Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build AI Prompt": {
+      "main": [
+        [
+          {
+            "node": "Generate Application with Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Application with Gemini": {
+      "main": [
+        [
+          {
+            "node": "Format Application Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Application Draft": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a85aeb69-aee3-4fc2-902a-723499173308",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4894509123381504cfa6bb2028bcdde77c64aab6beb19aca5728ca6e916582c9"
+  },
+  "nodeGroups": [],
+  "id": "TttEhtNlduV6NrSA",
+  "tags": []
+}
